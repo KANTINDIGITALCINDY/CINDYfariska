@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kantin Digital Cindy - Multi-Peran</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 1. Tambahkan Supabase Client Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            scroll-behavior: smooth;
+        }
+        .font-playfair {
+            font-family: 'Playfair Display', serif;
+        }
+        /* Custom Colors & Styles */
+        .bg-primary-light { background-color: #f3e8ff; }
+        .bg-secondary { background-color: #e0cffc; }
+        .text-accent-gold { color: #d4af37; }
+        .bg-accent-gold { background-color: #d4af37; }
+        .hover\:bg-accent-gold-dark:hover { background-color: #c09b2d; }
+        .gradient-bg { background: linear-gradient(135deg, #e0cffc 0%, #f3e8ff 100%); }
+        .card-shadow { box-shadow: 0 10px 15px -3px rgba(123, 97, 255, 0.1), 0 4px 6px -2px rgba(123, 97, 255, 0.05); }
+        
+        /* Modal Animation */
+        .modal-enter { opacity: 0; transform: scale(0.95); }
+        .modal-enter-active { opacity: 1; transform: scale(1); transition: opacity 300ms, transform 300ms; }
+        .modal-leave { opacity: 1; transform: scale(1); }
+        .modal-leave-active { opacity: 0; transform: scale(0.95); transition: opacity 300ms, transform 300ms; }
+
+        /* Active State for Filters & Roles */
+        .filter-btn-active, .role-active {
+            background-color: #7c3aed !important; /* purple-600 */
+            color: white !important;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        /* Auth form styling */
+        .auth-tab-active {
+            border-bottom-color: #7c3aed;
+            color: #7c3aed;
+        }
+        .input-style {
+             width: 100%;
+             padding: 0.5rem 0.75rem;
+             border: 1px solid #D1D5DB;
+             border-radius: 0.375rem;
+             box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-primary-light text-gray-800">
+
+    <!-- Authentication View -->
+    <div id="auth-view" class="min-h-screen flex items-center justify-center gradient-bg p-4">
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
+            <h2 class="text-3xl font-bold text-center text-purple-800 font-playfair mb-2">Kantin Digital</h2>
+            <p class="text-center text-gray-500 mb-8">Silakan masuk atau daftar untuk melanjutkan.</p>
+            
+            <div class="border-b border-gray-200 mb-6">
+                <nav class="-mb-px flex justify-center space-x-8" aria-label="Tabs">
+                    <button id="tab-login" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm text-gray-500 hover:text-purple-600 hover:border-purple-300 auth-tab-active">Masuk</button>
+                    <button id="tab-register" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm text-gray-500 hover:text-purple-600 hover:border-purple-300">Daftar</button>
+                </nav>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form">
+                <div class="space-y-4">
+                    <div>
+                        <label for="login-username" class="block text-sm font-medium text-gray-700">Username (Wajib Email)</label>
+                        <input type="email" id="login-username" name="username" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-purple-500 focus:border-purple-500">
+                    </div>
+                    <div>
+                        <label for="login-password" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="login-password" name="password" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-purple-500 focus:border-purple-500">
+                    </div>
+                    <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:bg-purple-400">Masuk</button>
+                </div>
+            </form>
+
+            <!-- Registration Form -->
+            <form id="register-form" class="hidden">
+                <div class="space-y-4">
+                    <div>
+                        <label for="register-name" class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
+                        <input type="text" id="register-name" name="name" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm">
+                    </div>
+                    <div>
+                        <label for="register-username" class="block text-sm font-medium text-gray-700">Username (Wajib Email)</label>
+                        <input type="email" id="register-username" name="username" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm">
+                    </div>
+                    <div>
+                        <label for="register-password" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="register-password" name="password" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm">
+                    </div>
+                     <div>
+                        <label for="register-role" class="block text-sm font-medium text-gray-700">Saya adalah</label>
+                        <select id="register-role" name="role" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm">
+                            <option value="siswa">Siswa</option>
+                            <option value="guru">Guru</option>
+                            <!-- Pendaftaran admin sebaiknya dikontrol, tapi tetap ada untuk kemudahan -->
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-full shadow-sm text-sm font-medium text-white bg-purple-600 hover:bg-purple-700">Daftar Akun Baru</button>
+                </div>
+            </form>
+             <p id="auth-error-message" class="text-center text-red-500 text-sm mt-4 h-4"></p>
+        </div>
+    </div>
+    
+    <!-- Main Application Container (hidden until logged in) -->
+    <div id="app-container" class="hidden">
+        <!-- User Info Bar -->
+        <div id="user-info-bar" class="bg-purple-800 text-white p-2 text-center text-sm sticky top-0 z-50 shadow-lg">
+            <div class="container mx-auto flex justify-center items-center gap-4 flex-wrap">
+                <span id="user-greeting" class="font-semibold"></span>
+                <button id="logout-button" class="py-1 px-4 rounded-full transition duration-300 bg-red-500 hover:bg-red-600">Keluar</button>
+                 <!-- Admin role switcher -->
+                <div id="role-switcher" class="hidden items-center gap-2 p-1 bg-purple-900 rounded-full">
+                    <button class="py-1 px-3 rounded-full text-xs" data-role="admin">Admin</button>
+                    <button class="py-1 px-3 rounded-full text-xs" data-role="guru">Guru</button>
+                    <button class="py-1 px-3 rounded-full text-xs" data-role="siswa">Siswa</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Header & Navigation -->
+        <header class="bg-white/80 backdrop-blur-md shadow-md sticky top-10 z-40">
+            <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <h1 class="text-2xl font-bold text-purple-700 font-playfair">Kantin Digital</h1>
+                <div id="nav-links" class="hidden md:flex items-center space-x-8 text-gray-600">
+                    <a href="#home" class="hover:text-purple-700">Home</a>
+                    <a href="#menu-section" class="hover:text-purple-700">Menu</a>
+                    <a href="#how-to" class="hover:text-purple-700">Cara Pesan</a>
+                    <a href="#contact" class="hover:text-purple-700">Kontak</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                     <button id="cart-button" class="relative text-purple-700 hover:text-accent-gold transition duration-300">
+                         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                         <span id="cart-count" class="absolute -top-2 -right-2 bg-accent-gold text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                     </button>
+                     <button id="mobile-menu-button" class="md:hidden text-purple-700">
+                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                     </button>
+                </div>
+            </nav>
+             <div id="mobile-menu" class="hidden md:hidden bg-white/95 backdrop-blur-md"></div>
+        </header>
+
+        <main>
+            <!-- This container will hold the content for all roles -->
+            <div id="view-container">
+                <!-- Student & Teacher Views -->
+                <div id="user-views">
+                    <section id="home" class="min-h-screen flex items-center gradient-bg pt-16 md:pt-0">
+                        <div class="container mx-auto px-6 flex flex-col md:flex-row items-center">
+                            <div class="md:w-1/2 text-center md:text-left mb-10 md:mb-0">
+                                <h2 class="text-5xl md:text-7xl font-bold text-purple-800 font-playfair mb-4 leading-tight">Selamat Datang di <br><span class="text-accent-gold">Kantin Digital</span></h2>
+                                <p class="text-lg text-gray-600 mb-8">Pesan makanan favoritmu tanpa antre. Cepat, mudah, dan praktis!</p>
+                                <a href="#menu-section" class="bg-purple-600 text-white font-bold py-3 px-8 rounded-full hover:bg-purple-700 transition duration-300 transform hover:scale-105 inline-block">Lihat Menu Hari Ini</a>
+                            </div>
+                            <div class="md:w-1/2">
+                                <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=1981&auto=format&fit=crop" alt="Banner makanan lezat" class="rounded-lg shadow-2xl">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="menu-section" class="py-20 bg-white">
+                        <div class="container mx-auto px-6 text-center">
+                            <h3 id="menu-title" class="text-4xl font-bold font-playfair text-purple-800 mb-2">Menu Spesial Hari Ini</h3>
+                            <p id="current-date" class="text-gray-500 mb-8"></p>
+
+                            <!-- Teacher Discount Banner -->
+                            <div id="teacher-discount-banner" class="hidden mb-8 p-4 bg-green-100 text-green-800 rounded-lg shadow-md border border-green-200">
+                                <p class="font-semibold">✨ Diskon Spesial untuk Guru! Dapatkan potongan 10% untuk semua makanan.</p>
+                            </div>
+
+                            <div class="mb-12 flex flex-col md:flex-row justify-center items-center gap-4">
+                                <div class="relative w-full md:w-1/2 lg:w-1/3">
+                                    <input type="search" id="search-input" placeholder="Cari makanan atau minuman..." class="w-full pl-10 pr-4 py-3 border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500 transition">
+                                    <svg class="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                </div>
+                                <div id="category-filters" class="flex items-center gap-2 p-1 bg-purple-100 rounded-full">
+                                    <button class="filter-btn font-semibold py-2 px-5 rounded-full" data-category="semua">Semua</button>
+                                    <button class="filter-btn font-semibold py-2 px-5 rounded-full" data-category="makanan">Makanan</button>
+                                    <button class="filter-btn font-semibold py-2 px-5 rounded-full" data-category="minuman">Minuman</button>
+                                </div>
+                            </div>
+                            <div id="user-menu-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10"></div>
+                        </div>
+                    </section>
+                    
+                    <section id="how-to" class="py-20 bg-primary-light">
+                         <div class="container mx-auto px-6 text-center">
+                             <h3 class="text-4xl font-bold font-playfair text-purple-800 mb-2">Cara Pemesanan</h3>
+                             <p class="text-gray-500 mb-12">Hanya 3 langkah mudah untuk menikmati hidanganmu.</p>
+                             <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+                                 <div class="flex flex-col items-center">
+                                     <div class="bg-white rounded-full p-6 mb-4 shadow-lg">
+                                         <svg class="w-16 h-16 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                                     </div>
+                                     <h4 class="text-xl font-semibold mb-2">1. Pilih Menu Favorit</h4>
+                                     <p class="text-gray-600">Jelajahi menu harian kami dan pilih makanan atau minuman yang kamu suka.</p>
+                                 </div>
+                                 <div class="flex flex-col items-center">
+                                     <div class="bg-white rounded-full p-6 mb-4 shadow-lg">
+                                       <svg class="w-16 h-16 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                                     </div>
+                                     <h4 class="text-xl font-semibold mb-2">2. Bayar Non-Tunai</h4>
+                                     <p class="text-gray-600">Lakukan pembayaran dengan mudah melalui QRIS atau E-Wallet lainnya.</p>
+                                 </div>
+                                 <div class="flex flex-col items-center">
+                                     <div class="bg-white rounded-full p-6 mb-4 shadow-lg">
+                                         <svg class="w-16 h-16 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l5.447 2.724A1 1 0 0021 16.382V5.618a1 1 0 00-1.447-.894L15 7m-6 0h.01M15 7h.01"></path></svg>
+                                     </div>
+                                     <h4 class="text-xl font-semibold mb-2">3. Ambil Pesanan</h4>
+                                     <p class="text-gray-600">Tunjukkan bukti pembayaran di kasir dan ambil pesananmu tanpa antre.</p>
+                                 </div>
+                             </div>
+                         </div>
+                    </section>
+                </div>
+
+                <!-- Admin View -->
+                <div id="admin-view" class="hidden">
+                    <section class="py-20 bg-white">
+                        <div class="container mx-auto px-6">
+                            <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+                               <h3 class="text-4xl font-bold font-playfair text-purple-800 text-center md:text-left">Panel Admin: Kelola Menu</h3>
+                               <button id="add-new-menu-btn" class="bg-purple-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-purple-700 transition duration-300 w-full md:w-auto">
+                                   + Tambah Menu Baru
+                               </button>
+                            </div>
+                            <div id="admin-menu-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                
+                <!-- Payment View -->
+                <div id="payment-view" class="hidden">
+                     <section class="min-h-screen flex items-center justify-center bg-gray-100 py-12 px-4">
+                         <div class="bg-white rounded-lg shadow-2xl w-full max-w-2xl p-8">
+                             <h3 class="text-4xl font-bold font-playfair text-purple-800 mb-6 text-center">Konfirmasi & Pembayaran</h3>
+                             <div class="border-b border-t border-gray-200 py-4 mb-6">
+                                 <h4 class="text-lg font-semibold text-gray-800 mb-3">Ringkasan Pesanan</h4>
+                                 <div id="payment-summary-container" class="space-y-2 max-h-48 overflow-y-auto">
+                                 </div>
+                                 <div class="flex justify-between items-center mt-4 pt-4 border-t">
+                                     <span class="text-lg font-bold text-gray-900">Total Pembayaran</span>
+                                     <span id="payment-total" class="text-2xl font-bold text-purple-700">Rp 0</span>
+                                 </div>
+                             </div>
+                             <div class="text-center">
+                                 <h4 class="text-lg font-semibold text-gray-800 mb-3">Metode Pembayaran</h4>
+                                 <p class="text-gray-500 mb-4">Silakan pindai QRIS di bawah ini dengan aplikasi E-Wallet Anda.</p>
+                                 <div class="flex justify-center">
+                                     <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://example.com/pay" alt="QRIS Code for Payment" class="rounded-md shadow-md">
+                                 </div>
+                             </div>
+                             <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                 <button id="cancel-payment-btn" class="w-full bg-gray-200 text-gray-800 font-bold py-3 px-6 rounded-lg hover:bg-gray-300 transition">Batalkan</button>
+                                 <button id="confirm-payment-btn" class="w-full bg-green-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-green-600 transition">Saya Sudah Bayar</button>
+                             </div>
+                         </div>
+                     </section>
+                </div>
+                
+                <!-- Success View -->
+                <div id="success-view" class="hidden">
+                     <div class="fixed inset-0 bg-black bg-opacity-60 z-[80] flex items-center justify-center p-4">
+                         <div class="bg-white rounded-2xl shadow-2xl text-center p-10 max-w-md w-full transform transition-all opacity-0 scale-95" id="success-modal-content">
+                             <div class="mx-auto bg-green-100 rounded-full h-24 w-24 flex items-center justify-center mb-6">
+                                 <svg class="w-16 h-16 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                             </div>
+                             <h3 class="text-3xl font-bold font-playfair text-purple-800 mb-3">Pembayaran Berhasil!</h3>
+                             <p class="text-gray-600 mb-8">Terima kasih telah memesan. Silakan ambil pesanan Anda di kasir dengan menunjukkan notifikasi ini.</p>
+                             <button id="back-to-menu-btn" class="w-full bg-purple-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-purple-700 transition">Kembali ke Menu</button>
+                         </div>
+                     </div>
+                </div>
+
+            </div>
+        </main>
+        
+        <footer id="contact" class="bg-purple-800 text-white py-10">
+            <div class="container mx-auto px-6 text-center">
+                 <h3 class="text-2xl font-bold font-playfair mb-4">Kantin Digital Cindy</h3>
+                 <p class="mb-6">Mempermudah transaksi dan pelayanan kantin.</p>
+                 <div class="flex justify-center space-x-6">
+                     <a href="#" class="hover:text-accent-gold transition duration-300">Instagram</a>
+                     <a href="#" class="hover:text-accent-gold transition duration-300">WhatsApp</a>
+                     <a href="#" class="hover:text-accent-gold transition duration-300">Email</a>
+                 </div>
+                 <p class="mt-8 text-sm text-purple-300">&copy; 2024 Kantin Digital Cindy. All rights reserved.</p>
+            </div>
+        </footer>
+
+        <!-- Cart Modal -->
+        <div id="cart-modal" class="fixed inset-0 bg-black bg-opacity-50 z-[60] flex justify-center items-center hidden modal-enter">
+             <div class="bg-white rounded-lg shadow-xl w-full max-w-lg m-4 flex flex-col">
+                 <div class="flex justify-between items-center p-4 border-b">
+                     <h3 class="text-2xl font-semibold font-playfair text-purple-800">Keranjang Anda</h3>
+                     <button id="close-modal-button" class="text-gray-500 hover:text-red-500 transition">
+                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                     </button>
+                 </div>
+                 <div id="cart-items-container" class="p-6 flex-grow overflow-y-auto" style="max-height: 50vh;">
+                 </div>
+                 <div class="p-4 border-t bg-gray-50 rounded-b-lg">
+                      <div class="flex justify-between items-center mb-4">
+                          <span class="text-lg font-semibold text-gray-700">Total:</span>
+                          <span id="cart-total" class="text-2xl font-bold text-purple-700">Rp 0</span>
+                      </div>
+                       <div class="flex justify-between items-center mb-4">
+                           <button id="clear-cart-button" class="text-sm text-red-500 hover:underline">Kosongkan Keranjang</button>
+                       </div>
+                      <button id="checkout-button" class="w-full bg-purple-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-purple-700 transition duration-300 disabled:bg-gray-400">
+                          Lanjut ke Pembayaran
+                      </button>
+                 </div>
+             </div>
+        </div>
+
+        <!-- Admin Modal -->
+        <div id="admin-modal" class="fixed inset-0 bg-black bg-opacity-50 z-[70] flex justify-center items-center hidden modal-enter">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-lg m-4">
+                <form id="admin-form" class="w-full">
+                </form>
+            </div>
+        </div>
+    </div>
+    <script type="module">
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 2. Inisialisasi Supabase ---
+            const SUPABASE_URL = 'GANTI_DENGAN_URL_SUPABASE_ANDA';
+            const SUPABASE_ANON_KEY = 'GANTI_DENGAN_ANON_KEY_ANDA';
+
+            // Cek jika placeholder belum diganti
+            if (SUPABASE_URL.startsWith('GANTI')) {
+                document.body.innerHTML = `<div class="min-h-screen flex items-center justify-center"><div class="text-center p-8 bg-white rounded-lg shadow-xl"><h1 class="text-2xl font-bold text-red-600">Konfigurasi Supabase Diperlukan!</h1><p class="mt-2 text-gray-700">Silakan buka file index.html, cari, dan ganti nilai <strong>SUPABASE_URL</strong> dan <strong>SUPABASE_ANON_KEY</strong> dengan kredensial dari proyek Supabase Anda.</p></div></div>`;
+                return;
+            }
+
+            const { createClient } = supabase;
+            const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            
+            // --- DATA ---
+            // Data menu sekarang akan diambil dari Supabase
+            let menuData = [];
+
+            // --- STATE ---
+            let cart = [];
+            let currentUser = null; // null when logged out
+            let currentViewRole = 'siswa'; // Role for view purposes, can be changed by admin
+            let editingItemId = null;
+
+            // --- DOM ELEMENTS ---
+            const authView = document.getElementById('auth-view');
+            const appContainer = document.getElementById('app-container');
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            const authErrorMessage = document.getElementById('auth-error-message');
+            const userInfoBar = document.getElementById('user-info-bar');
+            const userGreeting = document.getElementById('user-greeting');
+            const logoutButton = document.getElementById('logout-button');
+            const roleSwitcher = document.getElementById('role-switcher');
+            const userViews = document.getElementById('user-views');
+            const adminView = document.getElementById('admin-view');
+            const paymentView = document.getElementById('payment-view');
+            const successView = document.getElementById('success-view');
+            const cartButton = document.getElementById('cart-button');
+            const cartModal = document.getElementById('cart-modal');
+            const closeModalButton = document.getElementById('close-modal-button');
+            const cartCountElement = document.getElementById('cart-count');
+            const cartItemsContainer = document.getElementById('cart-items-container');
+            const cartTotalElement = document.getElementById('cart-total');
+            const checkoutButton = document.getElementById('checkout-button');
+            const clearCartButton = document.getElementById('clear-cart-button');
+            const userMenuGrid = document.getElementById('user-menu-grid');
+            const teacherDiscountBanner = document.getElementById('teacher-discount-banner');
+            const adminMenuGrid = document.getElementById('admin-menu-grid');
+            const searchInput = document.getElementById('search-input');
+            const categoryFilters = document.getElementById('category-filters');
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const navLinks = document.getElementById('nav-links');
+            const paymentSummaryContainer = document.getElementById('payment-summary-container');
+            const paymentTotalElement = document.getElementById('payment-total');
+            const cancelPaymentBtn = document.getElementById('cancel-payment-btn');
+            const confirmPaymentBtn = document.getElementById('confirm-payment-btn');
+            const backToMenuBtn = document.getElementById('back-to-menu-btn');
+            const successModalContent = document.getElementById('success-modal-content');
+            const adminModal = document.getElementById('admin-modal');
+            const adminForm = document.getElementById('admin-form');
+            const addNewMenuBtn = document.getElementById('add-new-menu-btn');
+
+            
+            // --- FUNCTIONS ---
+            const formatCurrency = (amount) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
+            const showAuthError = (message) => {
+                authErrorMessage.textContent = message;
+                setTimeout(() => authErrorMessage.textContent = '', 4000);
+            };
+
+            // --- AUTH FUNCTIONS (dengan Supabase) ---
+            const handleLogin = async (e) => {
+                e.preventDefault();
+                const loginButton = loginForm.querySelector('button[type="submit"]');
+                const originalButtonText = loginButton.textContent;
+
+                // Nonaktifkan tombol dan tampilkan status loading
+                loginButton.disabled = true;
+                loginButton.innerHTML = `
+                    <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Memproses...
+                `;
+
+                const username = e.target.username.value; // Diubah dari email
+                const password = e.target.password.value;
+                
+                try {
+                    // Supabase tetap menggunakan 'email' untuk login
+                    const { error } = await supabaseClient.auth.signInWithPassword({ email: username, password });
+                    
+                    if (error) {
+                        showAuthError('Username (email) atau Password salah.');
+                    } else {
+                        loginForm.reset();
+                        // onAuthStateChange akan menangani sisanya
+                    }
+                } catch (err) {
+                    showAuthError('Terjadi kesalahan. Periksa koneksi internet Anda.');
+                } finally {
+                    // Aktifkan kembali tombol dan kembalikan teks aslinya
+                    loginButton.disabled = false;
+                    loginButton.textContent = originalButtonText;
+                }
+            };
+
+            const handleRegister = async (e) => {
+                e.preventDefault();
+                const name = e.target.name.value;
+                const username = e.target.username.value; // Diubah dari email
+                const password = e.target.password.value;
+                const role = e.target.role.value;
+                
+                // Supabase tetap menggunakan 'email' untuk pendaftaran
+                const { data, error } = await supabaseClient.auth.signUp({ 
+                    email: username, 
+                    password,
+                    options: {
+                        data: {
+                            name: name,
+                            role: role
+                        }
+                    }
+                });
+
+                if (error) {
+                    showAuthError(error.message);
+                } else {
+                     // Juga tambahkan profil ke tabel 'profiles'
+                    const { error: profileError } = await supabaseClient
+                        .from('profiles')
+                        .insert({ id: data.user.id, name, role });
+
+                    if (profileError) {
+                         showAuthError('Gagal membuat profil: ' + profileError.message);
+                    } else {
+                        // onAuthStateChange akan menangani sisanya
+                        registerForm.reset();
+                    }
+                }
+            };
+
+            const handleLogout = async () => {
+                await supabaseClient.auth.signOut();
+                // onAuthStateChange akan menangani sisanya
+            };
+            
+            const setupAuthStateListener = () => {
+                supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+                    if (session) {
+                        // User logged in
+                        const user = session.user;
+                        
+                        // Ambil profil dari tabel 'profiles'
+                        const { data: profile, error } = await supabaseClient
+                            .from('profiles')
+                            .select('name, role')
+                            .eq('id', user.id)
+                            .single();
+                        
+                        if (error) {
+                            console.warn('Gagal mengambil profil dari tabel. Menggunakan data fallback dari metadata.', error.message);
+                            // JANGAN langsung logout. Gunakan data dari metadata sebagai cadangan.
+                            const name = user.user_metadata?.name || 'Pengguna Baru';
+                            const role = user.user_metadata?.role || 'siswa';
+                            currentUser = { id: user.id, email: user.email, name, role };
+                        } else {
+                             currentUser = {
+                                id: user.id,
+                                email: user.email,
+                                ...profile
+                            };
+                        }
+                        
+                        showNotification(`Selamat datang, ${currentUser.name}!`);
+                        updateUIForUser();
+
+                    } else {
+                        // User logged out
+                        if (currentUser) showNotification(`Anda telah keluar, ${currentUser.name}.`);
+                        currentUser = null;
+                        updateUIForGuest();
+                    }
+                });
+            };
+
+            // --- UI UPDATE FUNCTIONS ---
+            const updateUIForUser = () => {
+                authView.classList.add('hidden');
+                appContainer.classList.remove('hidden');
+                userGreeting.textContent = `Halo, ${currentUser.name}! (Akses: ${currentUser.role})`;
+                currentViewRole = currentUser.role;
+
+                roleSwitcher.classList.toggle('hidden', currentUser.role !== 'admin');
+                roleSwitcher.classList.toggle('flex', currentUser.role === 'admin');
+                
+                updateViewForRole();
+            };
+
+            const updateUIForGuest = () => {
+                authView.classList.remove('hidden');
+                appContainer.classList.add('hidden');
+                cart = [];
+                updateCart();
+                tabLogin.classList.add('auth-tab-active');
+                tabRegister.classList.remove('auth-tab-active');
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+            };
+
+
+            // --- VIEW MANAGEMENT ---
+            const switchView = (viewToShow) => {
+                [userViews, adminView, paymentView, successView].forEach(view => {
+                    view.id === viewToShow ? view.classList.remove('hidden') : view.classList.add('hidden');
+                });
+                window.scrollTo(0, 0);
+            };
+            
+            const updateViewForRole = () => {
+                if (!currentUser) return;
+                teacherDiscountBanner.classList.toggle('hidden', currentViewRole !== 'guru');
+                
+                if (currentViewRole === 'admin') {
+                    switchView('admin-view');
+                    renderAdminMenu();
+                } else {
+                    switchView('user-views');
+                    renderUserMenu();
+                }
+                updateRoleSwitcherUI();
+            };
+            
+            const updateRoleSwitcherUI = () => {
+                document.querySelectorAll('#role-switcher button').forEach(btn => {
+                    btn.classList.toggle('role-active', btn.dataset.role === currentViewRole);
+                });
+            };
+
+            // --- MENU FUNCTIONS (dengan Supabase) ---
+            const fetchMenu = async () => {
+                const { data, error } = await supabaseClient
+                    .from('menu')
+                    .select('*')
+                    .order('name', { ascending: true });
+                if (error) {
+                    console.error('Error fetching menu:', error);
+                    // Menampilkan pesan error yang lebih jelas di UI
+                    const errorMessageHTML = `
+                        <div class="col-span-full text-center p-6 bg-red-50 border border-red-200 rounded-lg">
+                            <h4 class="font-bold text-lg text-red-800">Oops! Gagal Memuat Menu</h4>
+                            <p class="text-red-700 mt-2">
+                                Aplikasi tidak dapat menemukan tabel 'menu' di database Supabase Anda.
+                                <br>
+                                Pastikan Anda telah menjalankan skrip SQL untuk membuat tabel.
+                            </p>
+                            <p class="text-sm text-gray-500 mt-3">Detail Error: ${error.message}</p>
+                        </div>
+                    `;
+                    if (userMenuGrid) userMenuGrid.innerHTML = errorMessageHTML;
+                    if (adminMenuGrid) adminMenuGrid.innerHTML = errorMessageHTML;
+                    return;
+                }
+                menuData = data;
+                renderUserMenu();
+                renderAdminMenu();
+            };
+            
+            const renderUserMenu = (filter = 'semua', searchTerm = '') => {
+                if (!userMenuGrid) return;
+                userMenuGrid.innerHTML = '';
+                const filteredData = menuData
+                    .filter(item => filter === 'semua' || item.category === filter)
+                    .filter(item => item.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+                if (filteredData.length === 0) {
+                    userMenuGrid.innerHTML = `<p class="text-gray-500 col-span-full">Menu tidak ditemukan.</p>`;
+                    return;
+                }
+                filteredData.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = `bg-white rounded-lg overflow-hidden card-shadow transform hover:-translate-y-2 transition-transform duration-300 ${!item.isAvailable ? 'opacity-50' : ''}`;
+                    card.innerHTML = `
+                        <img src="${item.image}" alt="${item.name}" class="w-full h-56 object-cover" onerror="this.src='https://placehold.co/600x400/f3e8ff/7c3aed?text=Gambar+Rusak'">
+                        <div class="p-6 text-left">
+                            <h4 class="text-xl font-bold text-purple-800">${item.name}</h4>
+                            <p class="text-gray-600 my-2 h-12">${item.description}</p>
+                            <div class="flex justify-between items-center mt-4">
+                                <span class="text-2xl font-bold text-purple-700">${formatCurrency(item.price)}</span>
+                                <button data-id="${item.id}" class="add-to-cart-btn bg-accent-gold text-white font-semibold py-2 px-4 rounded-full hover:bg-accent-gold-dark transition ${!item.isAvailable ? 'cursor-not-allowed bg-gray-400' : ''}" ${!item.isAvailable ? 'disabled' : ''}>
+                                    ${item.isAvailable ? '+ Pesan' : 'Habis'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    userMenuGrid.appendChild(card);
+                });
+            };
+
+            const renderAdminMenu = () => {
+                if (!adminMenuGrid) return;
+                adminMenuGrid.innerHTML = '';
+                menuData.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = `bg-white rounded-lg overflow-hidden card-shadow p-6 flex flex-col justify-between ${!item.isAvailable ? 'bg-gray-100' : ''}`;
+                    card.innerHTML = `
+                        <div>
+                            <img src="${item.image}" alt="${item.name}" class="w-full h-48 object-cover rounded-md mb-4" onerror="this.src='https://placehold.co/600x400/e0e0e0/555555?text=Gambar+Rusak'">
+                            <h4 class="text-xl font-bold text-purple-800">${item.name}</h4>
+                            <p class="text-gray-500 text-sm mb-2 capitalize">${item.category}</p>
+                            <span class="text-lg font-bold text-purple-700">${formatCurrency(item.price)}</span>
+                            <p class="text-sm mt-2 font-semibold ${item.isAvailable ? 'text-green-600' : 'text-red-600'}">
+                                Status: ${item.isAvailable ? 'Tersedia' : 'Habis'}
+                            </p>
+                        </div>
+                        <div class="mt-4 flex gap-2">
+                            <button data-id="${item.id}" class="edit-btn flex-1 bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition">Ubah</button>
+                            <button data-id="${item.id}" class="delete-btn flex-1 bg-red-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-red-600 transition">Hapus</button>
+                        </div>
+                    `;
+                    adminMenuGrid.appendChild(card);
+                });
+            };
+            
+            const handleAdminFormSubmit = async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const menuItem = {
+                    name: formData.get('name'),
+                    description: formData.get('description'),
+                    price: parseInt(formData.get('price')),
+                    image: formData.get('image'),
+                    category: formData.get('category'),
+                    isAvailable: formData.has('isAvailable')
+                };
+
+                let error;
+                if (editingItemId) {
+                    const { error: updateError } = await supabaseClient.from('menu').update(menuItem).eq('id', editingItemId);
+                    error = updateError;
+                } else {
+                    const { error: insertError } = await supabaseClient.from('menu').insert(menuItem);
+                    error = insertError;
+                }
+                
+                if (error) {
+                    showNotification('Gagal menyimpan menu: ' + error.message, 'error');
+                } else {
+                    showNotification(`Menu berhasil ${editingItemId ? 'diperbarui' : 'ditambahkan'}.`);
+                    closeModal(adminModal);
+                    // Listener real-time akan memperbarui UI
+                }
+            };
+
+            const deleteMenuItem = async (itemId) => {
+                 if (confirm('Apakah Anda yakin ingin menghapus menu ini?')) {
+                    const { error } = await supabaseClient.from('menu').delete().eq('id', itemId);
+                    if (error) {
+                        showNotification('Gagal menghapus menu: ' + error.message, 'error');
+                    } else {
+                        showNotification('Menu berhasil dihapus.');
+                         // Listener real-time akan memperbarui UI
+                    }
+                 }
+            };
+            
+            // --- REAL-TIME LISTENER ---
+            const setupMenuSubscription = () => {
+                supabaseClient.channel('public:menu')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'menu' }, payload => {
+                        console.log('Perubahan pada menu terdeteksi!', payload);
+                        fetchMenu(); // Ambil ulang semua data saat ada perubahan
+                    })
+                    .subscribe();
+            };
+
+            // --- Cart, Modal, Checkout, Utility functions (sebagian besar tidak berubah) ---
+            const addToCart = (itemId) => {
+                const itemInMenu = menuData.find(item => item.id === itemId);
+                if (!itemInMenu || !itemInMenu.isAvailable) return;
+                const itemInCart = cart.find(item => item.id === itemId);
+                if (itemInCart) itemInCart.quantity++;
+                else cart.push({ ...itemInMenu, quantity: 1 });
+                showNotification(`${itemInMenu.name} ditambahkan.`);
+                updateCart();
+            };
+            const updateCart = () => { renderCartItems(); updateCartTotal(); updateCartCount(); };
+            const renderCartItems = () => {
+                cartItemsContainer.innerHTML = '';
+                if (cart.length === 0) {
+                    cartItemsContainer.innerHTML = '<p class="text-gray-500 text-center">Keranjang kosong.</p>';
+                    checkoutButton.disabled = true; return;
+                }
+                checkoutButton.disabled = false;
+                cart.forEach(item => {
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex justify-between items-center py-2 border-b last:border-b-0';
+                    itemElement.innerHTML = `<div class="flex items-center gap-4"><img src="${item.image}" alt="${item.name}" class="w-16 h-16 object-cover rounded-md"><div><p class="font-semibold">${item.name}</p><p class="text-sm text-gray-500">${formatCurrency(item.price)}</p></div></div><div class="flex items-center gap-3"><button data-id="${item.id}" class="quantity-change-btn text-purple-600" data-change="-1">-</button><span>${item.quantity}</span><button data-id="${item.id}" class="quantity-change-btn text-purple-600" data-change="1">+</button><button data-id="${item.id}" class="remove-item-btn text-red-500 hover:text-red-700 ml-4">&times;</button></div>`;
+                    cartItemsContainer.appendChild(itemElement);
+                });
+            };
+            const changeQuantity = (itemId, change) => {
+                const itemInCart = cart.find(item => item.id === itemId);
+                if (itemInCart) {
+                    itemInCart.quantity += change;
+                    if (itemInCart.quantity <= 0) cart = cart.filter(item => item.id !== itemId);
+                }
+                updateCart();
+            };
+            const removeItemFromCart = (itemId) => { cart = cart.filter(item => item.id !== itemId); updateCart(); };
+            const updateCartTotal = () => { const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0); cartTotalElement.textContent = formatCurrency(total); };
+            const updateCartCount = () => { const count = cart.reduce((sum, item) => sum + item.quantity, 0); cartCountElement.textContent = count; cartCountElement.classList.toggle('hidden', count === 0); };
+            const clearCart = () => { cart = []; updateCart(); showNotification('Keranjang dikosongkan.'); };
+            const openModal = (modalElement) => {
+                modalElement.classList.remove('hidden');
+                setTimeout(() => modalElement.classList.add('modal-enter-active'), 10);
+            };
+            const closeModal = (modalElement) => {
+                modalElement.classList.remove('modal-enter-active');
+                setTimeout(() => modalElement.classList.add('hidden'), 300);
+            };
+            const openAdminForm = (item = null) => {
+                editingItemId = item ? item.id : null;
+                const isEditing = !!item;
+                adminForm.innerHTML = `<div class="flex justify-between items-center p-4 border-b"><h3 class="text-2xl font-semibold font-playfair text-purple-800">${isEditing ? 'Ubah Menu' : 'Tambah Menu'}</h3><button type="button" id="close-admin-modal-btn" class="text-gray-500 hover:text-red-500 text-2xl">&times;</button></div><div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto"><div><label class="block text-sm font-medium">Nama Menu</label><input type="text" name="name" required value="${item?.name || ''}" class="mt-1 input-style"></div><div><label class="block text-sm font-medium">Deskripsi</label><textarea name="description" required class="mt-1 input-style">${item?.description || ''}</textarea></div><div><label class="block text-sm font-medium">Harga</label><input type="number" name="price" required value="${item?.price || ''}" class="mt-1 input-style"></div><div><label class="block text-sm font-medium">URL Gambar</label><input type="url" name="image" required value="${item?.image || ''}" class="mt-1 input-style"></div><div><label class="block text-sm font-medium">Kategori</label><select name="category" required class="mt-1 input-style"><option value="makanan" ${item?.category === 'makanan' ? 'selected' : ''}>Makanan</option><option value="minuman" ${item?.category === 'minuman' ? 'selected' : ''}>Minuman</option></select></div><div class="flex items-center"><input type="checkbox" name="isAvailable" ${item ? (item.isAvailable ? 'checked' : '') : 'checked'} class="h-4 w-4 text-purple-600 rounded"><label class="ml-2 block text-sm">Tersedia</label></div></div><div class="p-4 border-t bg-gray-50 flex justify-end gap-3"><button type="button" id="cancel-admin-form-btn" class="bg-gray-200 py-2 px-4 rounded-lg">Batal</button><button type="submit" class="bg-purple-600 text-white py-2 px-4 rounded-lg">${isEditing ? 'Simpan' : 'Tambah'}</button></div>`;
+                document.getElementById('close-admin-modal-btn').onclick = () => closeModal(adminModal);
+                document.getElementById('cancel-admin-form-btn').onclick = () => closeModal(adminModal);
+                openModal(adminModal);
+            };
+            const handleCheckout = () => {
+                if(cart.length === 0) return;
+                const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+                paymentTotalElement.textContent = formatCurrency(total);
+                paymentSummaryContainer.innerHTML = cart.map(item => `<div class="flex justify-between text-sm"><span>${item.name} (x${item.quantity})</span><span class="font-medium">${formatCurrency(item.price * item.quantity)}</span></div>`).join('');
+                switchView('payment-view');
+                closeModal(cartModal);
+            };
+            const handleConfirmPayment = () => {
+                switchView('success-view');
+                setTimeout(() => { successModalContent.style.opacity = '1'; successModalContent.style.transform = 'scale(1)';}, 100);
+                cart = [];
+                updateCart();
+            };
+            const handleBackToMenu = () => {
+                switchView('user-views');
+                successModalContent.style.opacity = '0';
+                successModalContent.style.transform = 'scale(0.95)';
+            };
+            const showNotification = (message, type = 'success') => {
+                 const notification = document.createElement('div');
+                 notification.className = `fixed top-24 right-5 p-4 rounded-lg shadow-lg text-white z-[100] transform translate-x-full transition-transform duration-300 ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+                 notification.textContent = message;
+                 document.body.appendChild(notification);
+                 setTimeout(() => notification.style.transform = 'translateX(0)', 100);
+                 setTimeout(() => { notification.style.transform = 'translateX(120%)'; setTimeout(() => notification.remove(), 300); }, 3000);
+            };
+            
+            // --- EVENT LISTENERS ---
+            loginForm.addEventListener('submit', handleLogin);
+            registerForm.addEventListener('submit', handleRegister);
+            logoutButton.addEventListener('click', handleLogout);
+            tabLogin.addEventListener('click', () => {
+                tabLogin.classList.add('auth-tab-active'); tabRegister.classList.remove('auth-tab-active');
+                loginForm.classList.remove('hidden'); registerForm.classList.add('hidden');
+            });
+            tabRegister.addEventListener('click', () => {
+                tabRegister.classList.add('auth-tab-active'); tabLogin.classList.remove('auth-tab-active');
+                registerForm.classList.remove('hidden'); loginForm.classList.add('hidden');
+            });
+            roleSwitcher.addEventListener('click', (e) => {
+                 if (e.target.tagName === 'BUTTON' && currentUser?.role === 'admin') {
+                     currentViewRole = e.target.dataset.role; updateViewForRole();
+                 }
+            });
+            cartButton.addEventListener('click', () => openModal(cartModal));
+            closeModalButton.addEventListener('click', () => closeModal(cartModal));
+            clearCartButton.addEventListener('click', clearCart);
+            checkoutButton.addEventListener('click', handleCheckout);
+            cartItemsContainer.addEventListener('click', (e) => {
+                const target = e.target.closest('button'); if (!target) return;
+                const itemId = parseInt(target.dataset.id);
+                if (target.classList.contains('quantity-change-btn')) changeQuantity(itemId, parseInt(target.dataset.change));
+                else if (target.classList.contains('remove-item-btn')) removeItemFromCart(itemId);
+            });
+            userMenuGrid.addEventListener('click', (e) => { const btn = e.target.closest('.add-to-cart-btn'); if (btn) addToCart(parseInt(btn.dataset.id)); });
+            searchInput.addEventListener('input', () => renderUserMenu(categoryFilters.querySelector('.filter-btn-active').dataset.category, searchInput.value));
+            categoryFilters.addEventListener('click', (e) => {
+                if (e.target.classList.contains('filter-btn')) {
+                    categoryFilters.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('filter-btn-active'));
+                    e.target.classList.add('filter-btn-active');
+                    renderUserMenu(e.target.dataset.category, searchInput.value);
+                }
+            });
+            addNewMenuBtn.addEventListener('click', () => openAdminForm());
+            adminMenuGrid.addEventListener('click', (e) => {
+                 const btn = e.target.closest('button'); if(!btn) return;
+                 const id = parseInt(btn.dataset.id);
+                 if (btn.classList.contains('edit-btn')) openAdminForm(menuData.find(m => m.id === id));
+                 else if (btn.classList.contains('delete-btn')) deleteMenuItem(id);
+            });
+            adminForm.addEventListener('submit', handleAdminFormSubmit);
+            cancelPaymentBtn.addEventListener('click', () => switchView('user-views'));
+            confirmPaymentBtn.addEventListener('click', handleConfirmPayment);
+            backToMenuBtn.addEventListener('click', handleBackToMenu);
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+                if(!mobileMenu.classList.contains('hidden')) mobileMenu.innerHTML = `<div class="p-4 flex flex-col gap-4">${navLinks.innerHTML}</div>`;
+            });
+            
+            // --- INITIALIZATION ---
+            const init = () => {
+                setupAuthStateListener();
+                fetchMenu();
+                setupMenuSubscription();
+                categoryFilters.querySelector('[data-category="semua"]').classList.add('filter-btn-active');
+                document.getElementById('current-date').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            };
+
+            init();
+        });
+    </script>
+</body>
+</html>
